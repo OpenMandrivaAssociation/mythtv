@@ -643,7 +643,6 @@ pushd mythtv
 %endif
   --enable-libdns-sd \
   --enable-libvpx \
-  --enable-sdl2 \
   --enable-bdjava \
 %if %{build_tainted}
   --enable-nonfree \
