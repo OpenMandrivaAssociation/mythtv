@@ -1,17 +1,18 @@
 # Note: When updating version, also update the update-fixes.sh script's version
 # and rerun it. This will generate a new fixes patch and update the spec
 # automatically.
-%define gitversion v35.0-32-g958895d
-%define fixesdate 20250804
-%define rel 1
+%define gitversion v36.0
+%define fixesdate 0
+%define rel 2
 
 %define _disable_lto 1
 %define _disable_rebuild_configure 1
 
 %define lib_name_orig   libmyth
-%define lib_major       32
+%define lib_major       36
 %define lib_name        %mklibname myth %{lib_major}
 %define lib_name_devel  %mklibname myth -d
+%define lib_name_old    %mklibname myth 32
 
 #set default build options
 # disabled as overrides xv
@@ -71,7 +72,7 @@
 Summary:        A personal video recorder (PVR) application
 Name:           mythtv
 Version:        36.0
-Release:        1
+Release:        2
 URL:            https://www.mythtv.org/
 License:        GPLv2 + GPLv3
 Group:          Video/Television
@@ -86,6 +87,7 @@ Source7:        %name-48.png
 Source8:        mythbackend.service.in
 Source9:        update-fixes.sh
 Source10:       mythtv.sysconfig.in
+Source11:       mythtv.sysusers
 %if %{fixesdate}
 # dropped (no longer applies): Patch001: fixes-%{gitversion}.patch
 %endif
@@ -122,19 +124,21 @@ BuildRequires:  gcc
 BuildRequires:  gdb
 BuildRequires:  imagemagick
 BuildRequires:  yasm
-BuildRequires:  pkgconfig(Qt5Core)
-BuildRequires:  pkgconfig(Qt5DBus)
-BuildRequires:  pkgconfig(Qt5Gui)
-BuildRequires:  pkgconfig(Qt5Network)
-BuildRequires:  pkgconfig(Qt5OpenGL)
-BuildRequires:  pkgconfig(Qt5Script)
-BuildRequires:  pkgconfig(Qt5Sql)
-BuildRequires:  pkgconfig(Qt5WebKit)
-BuildRequires:  pkgconfig(Qt5WebKitWidgets)
-BuildRequires:  pkgconfig(Qt5WebEngine)
-BuildRequires:  pkgconfig(Qt5WebEngineWidgets)
-BuildRequires:  pkgconfig(Qt5Widgets)
-BuildRequires:  pkgconfig(Qt5Xml)
+BuildRequires:  qmake-qt6
+BuildRequires:  pkgconfig(Qt6Core)
+BuildRequires:  pkgconfig(Qt6DBus)
+BuildRequires:  pkgconfig(Qt6Gui)
+BuildRequires:  pkgconfig(Qt6Network)
+BuildRequires:  pkgconfig(Qt6OpenGL)
+BuildRequires:  pkgconfig(Qt6OpenGLWidgets)
+BuildRequires:  pkgconfig(Qt6Qml)
+BuildRequires:  pkgconfig(Qt6Quick)
+BuildRequires:  pkgconfig(Qt6Sql)
+BuildRequires:  pkgconfig(Qt6WebEngineCore)
+BuildRequires:  pkgconfig(Qt6WebEngineWidgets)
+BuildRequires:  pkgconfig(Qt6WebEngineQuick)
+BuildRequires:  pkgconfig(Qt6Widgets)
+BuildRequires:  pkgconfig(Qt6Xml)
 BuildRequires:  pkgconfig(alsa)
 BuildRequires:  pkgconfig(dvdnav)
 BuildRequires:  pkgconfig(jack)
@@ -235,8 +239,6 @@ BuildRequires:  ant
 BuildRequires:  java-devel
 BuildRequires:  pkgconfig(libxml-2.0)
 
-BuildRequires: rpm-helper
-
 Obsoletes: %{name}-plugin-netvision < %{EVRD}
 
 %description
@@ -268,6 +270,7 @@ This package is based on the MythTV "fixes" branch at revision %{gitversion}
 Summary:        Library providing mythtv support
 Group:          System/Libraries
 Provides:       %{lib_name_orig} = %{version}-%{release}
+Obsoletes:      %{lib_name_old} < 36.0-2
 
 %description -n %{lib_name}
 Common library code for MythTV and add-on modules (development)
@@ -329,7 +332,7 @@ Summary:        Client component of mythtv (a PVR)
 Group:          Video/Television
 Requires:       mythtv-themes-base = %{version}-%{release}
 Requires:       mythtv-common = %{version}-%{release}
-Requires:       qt5-qtbase-database-plugin-mysql
+Requires:       qt6-qtbase-sql-mariadb
 Requires:       mplayer
 %if %{build_tainted}
 Requires:       transcode
@@ -358,9 +361,7 @@ Summary:        Server component of mythtv (a PVR)
 Group:          Video/Television
 Requires:       %{lib_name} = %{version}-%{release}
 Requires:       mythtv-common = %{version}-%{release}
-Requires:       qt5-qtbase-database-plugin-mysql
-Requires(post):  rpm-helper >= 0.24.8-1
-Requires(preun): rpm-helper >= 0.24.8-1
+Requires:       qt6-qtbase-sql-mariadb
 Requires:        bash-completion
 Recommends:       mysql
 Provides: user(mythtv)
@@ -394,7 +395,7 @@ Group:          Video/Television
 Requires:       mythtv-backend = %{version}-%{release}
 Requires:       mythtv-themes-base = %{version}-%{release}
 Provides:       mythtvsetup
-Requires:       qt5-qtbase-database-plugin-mysql
+Requires:       qt6-qtbase-sql-mariadb
 
 %description setup
 MythTV provides a unified graphical interface for recording and viewing
@@ -666,7 +667,7 @@ pushd mythtv
 %endif
   --enable-firewire \
   --enable-hdhomerun \
-  --qmake=%{_qt5_bindir}/qmake
+  --qmake=%{_bindir}/qmake-qt6
 
 %make_build
 
@@ -714,7 +715,7 @@ export CPATH="%{_includedir}/mysql/server"
   --libdir-name=${_lib} \
   --python=%{__python3} \
   --enable-all \
-  --qmake=%{_qt5_bindir}/qmake
+  --qmake=%{_bindir}/qmake-qt6
 
 %make_build
 
@@ -743,6 +744,7 @@ mkdir -p %{buildroot}%{_sysconfdir}/sysconfig
 
 install -p mythbackend.init %{buildroot}%{_initrddir}/mythbackend
 install -p mythbackend.service %{buildroot}%{_unitdir}/mythbackend.service
+install -D -p -m 0644 %{SOURCE11} %{buildroot}%{_sysusersdir}/mythtv.conf
 install -p mythbackend.sysconfig %{buildroot}%{_sysconfdir}/sysconfig/mythbackend
 install -p mythtv.sysconfig %{buildroot}%{_sysconfdir}/sysconfig/mythtv
 install -p mythbackend.logrotate  %{buildroot}%{_sysconfdir}/logrotate.d
@@ -841,29 +843,6 @@ rmdir %{buildroot}%{_libdir}/pkgconfig 2>/dev/null || :
 # (cg) Clean up some other stuff we don't want to include
 rm -f %{buildroot}%{_libdir}/libmythqjson.prl
 
-%pre backend
-# Create mythtv group and user if not exist
-getent group mythtv >/dev/null || groupadd -r mythtv
-getent passwd mythtv >/dev/null || \
-    useradd -r -g mythtv -d /var/lib/mythtv -s /sbin/nologin -c "MythTV user" mythtv
-
-# Add mythtv user to audio and video groups
-usermod -a -G audio mythtv 2>/dev/null || :
-usermod -a -G video mythtv 2>/dev/null || :
-
-%postun backend
-# Only delete mythtv user if this is the final removal (not during upgrade)
-if [ "$1" -eq 0 ]; then
-    getent passwd mythtv >/dev/null && userdel mythtv 2>/dev/null || :
-    getent group mythtv >/dev/null && groupdel mythtv 2>/dev/null || :
-fi
-
-%post backend
-%systemd_post mythbackend.service
-
-%preun backend
-%systemd_preun mythbackend.service
-
 %files doc
 #doc mythtv/README mythtv/UPGRADING
 #doc mythtv/AUTHORS mythtv/COPYING
@@ -905,6 +884,7 @@ fi
 %attr(-,mythtv,mythtv) %dir %{_localstatedir}/lib/mythtv/recordings
 %attr(-,mythtv,mythtv) %dir %{_var}/cache/mythtv
 %{_unitdir}/mythbackend.service
+%{_sysusersdir}/mythtv.conf
 %{_initrddir}/mythbackend
 %config(noreplace) %{_sysconfdir}/sysconfig/mythbackend
 %config(noreplace) %{_sysconfdir}/sysconfig/mythtv

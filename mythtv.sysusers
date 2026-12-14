@@ -1,0 +1,3 @@
+u mythtv - "MythTV user" /var/lib/mythtv /sbin/nologin
+m mythtv audio
+m mythtv video
