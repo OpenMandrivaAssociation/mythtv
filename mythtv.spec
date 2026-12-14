@@ -105,6 +105,8 @@ Source11:       mythtv.sysusers
 Patch108: 0001-Update-socket-locations-to-use-run-instead-of-var-ru.patch
 #Patch109: mythtv-dav1d-0.9.3.patch
 Patch110: mythtv-32.0-linking-zlib.patch
+# Qt 6 OpenGL classes are no longer in QtGui
+Patch111: mythtv-36.0-qt6-opengl.patch
 #Patch111: mythtv-32.0-fix-sdl2-request.patch
 # OpenMandriva patches
 

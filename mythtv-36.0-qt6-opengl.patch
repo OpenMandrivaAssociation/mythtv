@@ -1,0 +1,11 @@
+--- mythtv-36.0/mythtv/libs/libmythtv/libmythtv.pro.qt6opengl
++++ mythtv-36.0/mythtv/libs/libmythtv/libmythtv.pro
+@@ -1,6 +1,8 @@
+ include ( ../../settings.pro )
+ 
+ QT += network xml sql widgets
++# Qt 6 moved QOpenGLTexture and QOpenGLBuffer out of QtGui.
++equals(QT_MAJOR_VERSION, 6): QT += opengl
+ android: QT += androidextras
+ 
+ TEMPLATE = lib
